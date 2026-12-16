@@ -171,12 +171,13 @@ that key. The identity cases prove the group claim through the `rbac` module's
 `can()`.
 
 Those four `can()` cases — and the rest of `Oidc_identityTest` — call
-`markTestSkipped` when the project cannot prove them, and the run stops being
-full green. Without the `rbac` module (no `permission` table, no `MGR_Auth`
-seam) the four `can()` cases skip and PHPUnit prints
-`Tests: 30, Assertions: 88, Skipped: 4.`; without the module's own tables the
-eleven identity cases skip and it prints
-`Tests: 30, Assertions: 51, Skipped: 11.` A full fixture prints
+`markTestSkipped` when the project cannot prove them, so a short run is not a
+green run. With the module's own `oidc_identity` table or the `rbac` module's
+`permission` table missing, all eleven identity cases skip and PHPUnit prints
+`Tests: 30, Assertions: 51, Skipped: 11.` If both tables are there but
+`application/modules/rbac` is not (the module was unmigrated/removed), only the
+four `can()` cases skip and it prints
+`Tests: 30, Assertions: 88, Skipped: 4.` A full fixture prints
 `OK (30 tests, 95 assertions)`. Neither short run proves anything about
 `can()`. The count is the check — read it, do not skim it.
 

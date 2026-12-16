@@ -170,11 +170,15 @@ from another key pair, and the JWKS the client reads is a real JWK built from
 that key. The identity cases prove the group claim through the `rbac` module's
 `can()`.
 
-Those four `can()` cases (and everything else in `Oidc_identityTest`) call
-`markTestSkipped` when the project has no `oidc_identity` table, no `permission`
-table (the `rbac` module) or no `MGR_Auth` seam: a green run then reports
-**22 tests instead of 26**, and that run proves nothing about `can()`. The count
-is the check — read it, do not skim it.
+Those four `can()` cases — and the rest of `Oidc_identityTest` — call
+`markTestSkipped` when the project cannot prove them, and the run stops being
+full green. Without the `rbac` module (no `permission` table, no `MGR_Auth`
+seam) the four `can()` cases skip and PHPUnit prints
+`Tests: 30, Assertions: 88, Skipped: 4.`; without the module's own tables the
+eleven identity cases skip and it prints
+`Tests: 30, Assertions: 51, Skipped: 11.` A full fixture prints
+`OK (30 tests, 95 assertions)`. Neither short run proves anything about
+`can()`. The count is the check — read it, do not skim it.
 
 ## What this module does not do
 

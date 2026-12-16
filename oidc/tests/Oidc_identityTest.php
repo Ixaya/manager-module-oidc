@@ -40,7 +40,10 @@ class Oidc_identityTest extends CITestCase
 
 	protected function tearDown(): void
 	{
-		$this->clean_up();
+		// setUp may have skipped for missing tables; cleaning up then would fail on them.
+		if ($this->db->table_exists('oidc_identity') && $this->db->table_exists('permission')) {
+			$this->clean_up();
+		}
 	}
 
 	public function test_claims_link_an_existing_user_by_email_and_apply_its_groups(): void

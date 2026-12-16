@@ -18,6 +18,7 @@ $lang['oidc_error_userinfo']             = 'The identity provider could not conf
 $lang['oidc_error_discovery']            = 'The identity provider configuration could not be read.';
 $lang['oidc_error_http']                 = 'The identity provider did not answer.';
 $lang['oidc_error_email_missing']        = 'The identity provider sent no email address for this account.';
+$lang['oidc_error_email_unverified']     = 'The identity provider has not verified this email address, so it cannot be matched to a local account.';
 $lang['oidc_error_user_not_provisioned'] = 'This account has no user in this installation. Ask an administrator for access.';
 $lang['oidc_error_user_inactive']        = 'This account is not active.';
 $lang['oidc_error_session']              = 'The session could not be started.';

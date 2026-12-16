@@ -1,7 +1,7 @@
 {
 	"name": "ixaya/manager-module-oidc",
 	"description": "OpenID Connect sign-in for Manager: authorization code with PKCE, id_token validation against the issuer's JWKS, and the provider's groups applied through Ion Auth so the existing RBAC keeps deciding.",
-	"type": "manager-module",
+	"type": "ixaya-manager-module",
 	"license": "MIT",
 	"keywords": ["manager", "module", "oidc", "oauth2", "openid-connect", "sso", "pkce"],
 	"require": {

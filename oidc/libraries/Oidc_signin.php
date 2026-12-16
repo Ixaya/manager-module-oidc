@@ -69,6 +69,9 @@ class Oidc_signin
 			throw new Oidc_exception('session', 'the session could not be started');
 		}
 
+		// Same as the password route: new session id after the privilege change (session fixation).
+		$session->sess_regenerate(false);
+
 		$ion_auth->update_last_login((int) $resolved['user']->id);
 		$session->set_userdata(self::ID_TOKEN_KEY, (string) ($result['tokens']['id_token'] ?? ''));
 

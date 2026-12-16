@@ -138,15 +138,71 @@ class Oidc_identityTest extends CITestCase
 		$this->assertFalse($this->auth()->can($user_id, self::SLUG), 'and not the one its own group carries');
 	}
 
-	/** @param array<int,string> $groups */
-	private function claims(array $groups): array
+	public function test_an_explicitly_unverified_email_does_not_link_an_existing_user(): void
+	{
+		$user_id = $this->create_user(self::EMAIL, self::EMAIL);
+
+		try {
+			(new Oidc_identity())->resolve($this->claims([self::GROUP], ['email_verified' => false]));
+			$this->fail('an explicit email_verified: false must refuse the link');
+		} catch (Oidc_exception $exception) {
+			$this->assertSame('email_unverified', $exception->error_key);
+			$this->assertStringContainsString('unverified', $exception->getMessage());
+		}
+
+		$this->assertSame(0, $this->db->where('issuer', self::ISSUER)->count_all_results('oidc_identity'), 'no link may be stored');
+		$this->assertSame(0, $this->db->where('user_id', $user_id)->count_all_results('user_group'), 'no group may be applied');
+	}
+
+	public function test_an_explicitly_unverified_email_is_not_provisioned(): void
+	{
+		$identity = new Oidc_identity([
+			'oidc_auto_provision' => true,
+			'oidc_default_groups' => [self::GROUP],
+		]);
+
+		try {
+			$identity->resolve($this->claims([self::GROUP], ['email_verified' => false]));
+			$this->fail('provisioning must not run for an address the provider calls unverified');
+		} catch (Oidc_exception $exception) {
+			$this->assertSame('email_unverified', $exception->error_key);
+		}
+
+		$this->assertSame(0, $this->db->where('email', self::EMAIL)->count_all_results('user'), 'no local user may be created');
+		$this->assertSame(0, $this->db->where('issuer', self::ISSUER)->count_all_results('oidc_identity'));
+	}
+
+	public function test_a_verified_email_links_the_existing_user(): void
+	{
+		$user_id = $this->create_user(self::EMAIL, self::EMAIL);
+
+		$resolved = (new Oidc_identity())->resolve($this->claims([self::GROUP], ['email_verified' => true]));
+
+		$this->assertSame($user_id, (int) $resolved['user']->id);
+		$this->assertTrue($resolved['linked']);
+	}
+
+	public function test_a_linked_subject_signs_in_even_when_the_email_is_no_longer_verified(): void
+	{
+		$user_id  = $this->create_user(self::EMAIL, self::EMAIL);
+		$identity = new Oidc_identity();
+
+		$identity->resolve($this->claims([self::GROUP]));
+
+		$second = $identity->resolve($this->claims([self::GROUP], ['email_verified' => false]));
+
+		$this->assertSame($user_id, (int) $second['user']->id, 'the identity is issuer+sub, not the email claim');
+	}
+
+	/** @param array<int,string> $groups @param array<string,mixed> $extra */
+	private function claims(array $groups, array $extra = []): array
 	{
 		return [
 			'iss'    => self::ISSUER,
 			'sub'    => self::SUBJECT,
 			'email'  => self::EMAIL,
 			'groups' => $groups,
-		];
+		] + $extra;
 	}
 
 	private function auth(): MGR_Auth

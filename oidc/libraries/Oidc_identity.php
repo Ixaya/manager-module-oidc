@@ -61,6 +61,10 @@ class Oidc_identity
 				throw new Oidc_exception('email_missing', 'the provider sent no ' . $settings['oidc_email_claim'] . ' claim to match a local user');
 			}
 
+			if ($this->email_verified($claims) === false) {
+				throw new Oidc_exception('email_unverified', "the provider marks '{$email}' as unverified: refusing to link or provision it");
+			}
+
 			$user = $ion_auth->where('email', $email)->users()->row();
 
 			if (isset($user->id)) {
@@ -135,7 +139,7 @@ class Oidc_identity
 			throw new Oidc_exception('user_not_provisioned', "could not create a local user for '{$email}'");
 		}
 
-		// The provider already verified the address; manual activation would leave the user unable to sign in.
+		// resolve() refuses an explicit `email_verified: false`; manual activation would block a valid sign-in.
 		$ion_auth->activate((int) $user_id);
 
 		$user = $ion_auth->user((int) $user_id)->row();
@@ -227,5 +231,30 @@ class Oidc_identity
 		$value = $claims[$name] ?? null;
 
 		return is_string($value) || is_int($value) ? (string) $value : '';
+	}
+
+	/**
+	 * The provider's `email_verified` claim: true, false, or null when it says
+	 * nothing — an absent claim is trusted, as documented in the README.
+	 *
+	 * @param array<string,mixed> $claims
+	 */
+	protected function email_verified(array $claims): ?bool
+	{
+		$value = $claims['email_verified'] ?? null;
+
+		if (is_bool($value)) {
+			return $value;
+		}
+
+		if ($value === 1 || $value === '1' || $value === 'true') {
+			return true;
+		}
+
+		if ($value === 0 || $value === '0' || $value === 'false') {
+			return false;
+		}
+
+		return null;
 	}
 }

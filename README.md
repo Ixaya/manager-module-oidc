@@ -8,7 +8,7 @@ answering from the same RBAC module and no parallel permission system is born.
 
 | | |
 |---|---|
-| package | `ixaya/manager-module-oidc`, `type: manager-module` |
+| package | `ixaya/manager-module-oidc`, `type: ixaya-manager-module` |
 | module | `oidc` — the name its `module.json` declares |
 | contract | `1` |
 | framework | `manager: ^2.5` |
@@ -129,8 +129,15 @@ providers keep identity claims there and send only `sub` in the token.
 `issuer` + `sub` is the identity, stored in `oidc_identity`. On first sight the
 email claim links the subject to an existing user; with
 `AUTH_OIDC_AUTO_PROVISION=true` an unknown address becomes a new local user
-(activated, since the provider already verified it) in `AUTH_OIDC_DEFAULT_GROUPS`.
-An inactive local user is refused.
+(activated) in `AUTH_OIDC_DEFAULT_GROUPS`. An inactive local user is refused.
+
+The email claim is only trusted to *link or create* an account when the token
+does not carry `email_verified: false`. An explicit `false` is refused with
+`email_unverified` — no link, no provisioning — because on a provider with open
+registration the address alone would let anyone take over the local account that
+owns it. An absent claim is treated as verified (see Decisions). Once the
+`issuer` + `sub` link exists, the email claim plays no part in the sign-in, so a
+provider that later stops verifying the address does not lock the user out.
 
 The group claim is applied as Ion Auth memberships, after the optional
 `AUTH_OIDC_GROUP_MAP`. A provider group that names no local group is logged at
@@ -163,6 +170,12 @@ from another key pair, and the JWKS the client reads is a real JWK built from
 that key. The identity cases prove the group claim through the `rbac` module's
 `can()`.
 
+Those four `can()` cases (and everything else in `Oidc_identityTest`) call
+`markTestSkipped` when the project has no `oidc_identity` table, no `permission`
+table (the `rbac` module) or no `MGR_Auth` seam: a green run then reports
+**22 tests instead of 26**, and that run proves nothing about `can()`. The count
+is the check — read it, do not skim it.
+
 ## What this module does not do
 
 SAML, TOTP/2FA, WebAuthn/passkeys, magic links, social sign-in and SCIM
@@ -182,3 +195,18 @@ not add a permission system: groups go in, `MGR_Auth` decides.
   its own card.
 - **State in the session, not in a table.** The attempt lives for one redirect;
   a session key is the smallest thing that survives exactly that long.
+- **`email_verified` is read, and absence is accepted.** An explicit `false`
+  refuses the link and the provisioning; a token without the claim is treated as
+  an address the provider vouches for. The module cannot tell "not verified"
+  from "not stated", and refusing on absence would deny every installation
+  behind a provider that leaves the claim out — so the only unambiguous signal
+  is the one acted on. An installation that needs the strict rule can make the
+  claim mandatory at the provider (Entra ID, Keycloak, Okta and Auth0 all can).
+- **The session id rotates at sign-in**, with the same
+  `$this->session->sess_regenerate(false)` the framework's password route calls
+  for the same reason (session fixation). `false` keeps the rest of the session
+  intact, which is where the `id_token_hint` for logout is stored afterwards.
+- **`localhost` and `127.0.0.1` are exempt from the https requirement** on the
+  issuer's endpoints, so a reference provider can run on loopback during
+  development. The configured issuer still has to match the token exactly, and
+  production endpoints are https.

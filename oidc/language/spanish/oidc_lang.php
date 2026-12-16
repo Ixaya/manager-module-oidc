@@ -18,6 +18,7 @@ $lang['oidc_error_userinfo']             = 'El proveedor de identidad no pudo co
 $lang['oidc_error_discovery']            = 'No se pudo leer la configuración del proveedor de identidad.';
 $lang['oidc_error_http']                 = 'El proveedor de identidad no respondió.';
 $lang['oidc_error_email_missing']        = 'El proveedor de identidad no envió un correo para esta cuenta.';
+$lang['oidc_error_email_unverified']     = 'El proveedor de identidad no ha verificado este correo, así que no se puede enlazar con una cuenta local.';
 $lang['oidc_error_user_not_provisioned'] = 'Esta cuenta no tiene usuario en esta instalación. Pide acceso a un administrador.';
 $lang['oidc_error_user_inactive']        = 'Esta cuenta no está activa.';
 $lang['oidc_error_session']              = 'No se pudo iniciar la sesión.';

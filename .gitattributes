@@ -1,1 +1,2 @@
 * text=auto eol=lf
+/oidc/tests/.phpunit.cache export-ignore

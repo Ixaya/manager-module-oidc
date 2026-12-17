@@ -19,18 +19,18 @@ answering from the same RBAC module and no parallel permission system is born.
 
 | Path | What it is |
 |---|---|
-| `oidc/module.json` | the manifest: contract v1 fields and the `oidc_` table prefix |
-| `oidc/config/oidc.php` | every setting, resolved from `AUTH_OIDC_*` environment variables |
-| `oidc/libraries/Oidc_client.php` | the protocol: discovery, PKCE, code exchange, id_token validation against the JWKS |
-| `oidc/libraries/Oidc_identity.php` | claims → local user, plus the group claim applied through Ion Auth |
-| `oidc/libraries/Oidc_signin.php` | the session-facing half: keeps the attempt, opens the Ion Auth session, translates a rejection |
-| `oidc/controllers/Login.php` | `/oidc/login` — starts the flow |
-| `oidc/controllers/Callback.php` | `/oidc/callback` — verifies the answer and signs in |
-| `oidc/controllers/Logout.php` | `/oidc/logout` — local logout, then the provider's `end_session_endpoint` |
-| `oidc/models/Oidc_identity_model.php` | the `issuer` + `subject` → local user mapping |
-| `oidc/migrations/default/20261216000000_Oidc_identity.php` | `oidc_identity`, with its own `down()` |
-| `oidc/language/{english,spanish}/oidc_lang.php` | every error message, in the installation's language |
-| `oidc/tests/` | the protocol and identity cases, run against a booted project |
+| `module.json` | the manifest: contract v1 fields and the `oidc_` table prefix |
+| `config/oidc.php` | every setting, resolved from `AUTH_OIDC_*` environment variables |
+| `libraries/Oidc_client.php` | the protocol: discovery, PKCE, code exchange, id_token validation against the JWKS |
+| `libraries/Oidc_identity.php` | claims → local user, plus the group claim applied through Ion Auth |
+| `libraries/Oidc_signin.php` | the session-facing half: keeps the attempt, opens the Ion Auth session, translates a rejection |
+| `controllers/Login.php` | `/oidc/login` — starts the flow |
+| `controllers/Callback.php` | `/oidc/callback` — verifies the answer and signs in |
+| `controllers/Logout.php` | `/oidc/logout` — local logout, then the provider's `end_session_endpoint` |
+| `models/Oidc_identity_model.php` | the `issuer` + `subject` → local user mapping |
+| `migrations/default/20261216000000_Oidc_identity.php` | `oidc_identity`, with its own `down()` |
+| `language/{english,spanish}/oidc_lang.php` | every error message, in the installation's language |
+| `tests/` | the protocol and identity cases, run against a booted project |
 | `LICENSE` | MIT, Copyright (c) 2026 Ixaya |
 
 ## Install
@@ -39,14 +39,16 @@ answering from the same RBAC module and no parallel permission system is born.
 composer require ixaya/manager-module-oidc
 ```
 
-The package is a container: the module lives in its `oidc/` directory, so its
-`module.json` `name` matches the directory the registry reads whatever path
-Composer installs it at. Two project-side edits register it — the framework's
-module registry only scans MX module locations, and `vendor/` is not one:
+The package root **is** the module root: `module.json`, `controllers/`, `libraries/`
+sit at the top of the package — the same tree a project keeps in
+`application/modules/oidc/`. 2.5.x resolves a module by directory name under a
+module location and still does not look in `vendor/`, so one link puts the package
+where both the HMVC loader and `manager/tools` find it (this is the step
+`tools/ci-consumer-project.sh` of the monorepo makes; it goes away with
+`t_ebc96500`):
 
-```php
-// application/config/config.php — where MX (and the registry) find the module
-$config['modules_locations'][dirname(FCPATH) . '/vendor/ixaya/manager-module-oidc/'] = '../../vendor/ixaya/manager-module-oidc/';
+```bash
+ln -sfn ../../vendor/ixaya/manager-module-oidc application/modules/oidc
 ```
 
 ```php
@@ -90,7 +92,7 @@ the same way the rest of the framework is configured.
 | `AUTH_OIDC_HTTP_TIMEOUT` | `10` | seconds per request to the provider |
 
 A project that needs a value the environment cannot express copies
-`oidc/config/oidc.php` to `application/config/oidc.php`; the module reads the
+`config/oidc.php` to `application/config/oidc.php`; the module reads the
 project's copy first.
 
 ## What it enforces
@@ -161,8 +163,8 @@ The suite boots the consumer project's framework and uses its test database
 (`.env.testing*`):
 
 ```bash
-MGR_PROJECT_ROOT="$PWD" vendor/bin/phpunit -c vendor/ixaya/manager-module-oidc/oidc/phpunit.xml
-phpstan analyse -c vendor/ixaya/manager-module-oidc/oidc/phpstan.neon
+MGR_PROJECT_ROOT="$PWD" vendor/bin/phpunit -c vendor/ixaya/manager-module-oidc/phpunit.xml
+vendor/bin/phpstan analyse -c vendor/ixaya/manager-module-oidc/phpstan.neon
 ```
 
 The token cases mint real RSA signatures: "invalid signature" means a signature
